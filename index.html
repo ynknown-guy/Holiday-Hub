@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Hub</title>
+<style>
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:#080820; color:#fff; font-family:Arial,sans-serif; text-align:center; }
+  canvas { position:fixed; inset:0; pointer-events:none; }
+  nav { position:fixed; top:0; width:100%; padding:16px 0; background:#000c; z-index:1; }
+  nav a { color:gold; margin:0 14px; text-decoration:none; font-weight:bold; }
+  section { padding:90px 20px 40px; }
+  #home { min-height:70vh; }
+  h1 { font-size:10vw; color:gold; text-shadow:0 0 30px orange; }
+  h2, h3 { color:gold; }
+  .cards { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; }
+  .card { width:260px; padding:10px; border:2px solid gold; border-radius:20px; background:#17113a; }
+  button { font-size:18px; padding:12px 24px; border:0; border-radius:25px; background:gold; cursor:pointer; }
+</style>
+</head>
+<body>
+<nav><a href="#home">Home</a><a href="#holidays">Holidays</a><a href="#wishes">Wishes</a></nav>
+
+<section id="home">
+  <h1>Holiday Hub</h1>
+  <h2 id="count"></h2>
+  <button onclick="show()">🎆 Launch Fireworks</button>
+</section>
+
+<section id="holidays">
+  <h2>Holidays</h2>
+  <div class="cards">
+    <div class="card"><h3>🎆 New Year's Day</h3><p>January 1</p></div>
+    <div class="card"><h3>🇺🇸 Fourth of July</h3><p>July 4</p></div>
+    <div class="card"><h3>🌙 Ramadan</h3><p>Date changes each year</p></div>
+    <div class="card"><h3>✨ Eid al-Fitr</h3><p>Right after Ramadan</p></div>
+    <div class="card"><h3>🐑 Eid al-Adha</h3><p>Date changes each year</p></div>
+    <div class="card"><h3>🐣 Easter</h3><p>A Sunday in spring</p></div>
+    <div class="card"><h3>🎄 Christmas</h3><p>December 25</p></div>
+  </div>
+</section>
+
+<section id="wishes">
+  <h2>Get a Holiday Wish</h2>
+  <p id="text">Press the button ✨</p>
+  <button onclick="wish()">Give me a wish</button>
+</section>
+
+<canvas id="c"></canvas>
+<script>
+const $ = id => document.getElementById(id);
+const c = $('c'), x = c.getContext('2d');
+let sparks = [];
+
+function boom() {
+  const px = Math.random() * innerWidth, py = Math.random() * innerHeight * 0.6;
+  const hue = Math.random() * 360;
+  for (let i = 0; i < 100; i++) {
+    const a = Math.random() * 6.28, s = Math.random() * 6;
+    sparks.push({ x:px, y:py, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:1, hue });
+  }
+}
+function show() { for (let i = 0; i < 20; i++) setTimeout(boom, i * 180); }
+
+function draw() {
+  if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+  x.globalCompositeOperation = 'destination-out';
+  x.fillStyle = 'rgba(0,0,0,0.2)';
+  x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'source-over';
+  for (const p of sparks) {
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.05;
+    p.life -= 0.012;
+    x.fillStyle = `hsla(${p.hue},100%,65%,${p.life})`;
+    x.fillRect(p.x, p.y, 3, 3);
+  }
+  sparks = sparks.filter(p => p.life > 0);
+  requestAnimationFrame(draw);
+}
+
+function wish() {
+  const w = ['Happy holidays to you and your family!', 'May your days be full of joy.', 'Wishing you peace and good food.', 'May this season bring you luck.'];
+  $('text').textContent = w[Math.floor(Math.random() * w.length)];
+  boom();
+}
+
+const year = new Date().getFullYear() + 1;
+function tick() {
+  const s = Math.max(0, Math.floor((new Date(year, 0, 1) - new Date()) / 1000));
+  $('count').textContent = `${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s until ${year}`;
+}
+tick(); setInterval(tick, 1000);
+draw(); show();
+</script>
+</body>
+</html>
