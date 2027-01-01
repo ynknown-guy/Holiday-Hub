@@ -1,193 +1,196 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holiday Hub</title>
+<title>Holiday Hub | Celebrate Every Holiday</title>
 <style>
-  html { scroll-behavior:smooth; background:linear-gradient(#01020a, #0a1030 60%, #251a3d) fixed; }
-  body { margin:0; color:#fff; font-family:Georgia,serif; text-align:center; }
-  canvas { position:fixed; left:0; top:0; z-index:-1; pointer-events:none; }
-  nav { position:fixed; top:0; width:100%; padding:16px 0; background:#0008; backdrop-filter:blur(10px); z-index:1; }
-  nav a { color:#ffe3a1; margin:0 14px; text-decoration:none; }
-  section { padding:90px 16px 60px; }
-  #home { min-height:75vh; }
-  h1 { font-size:11vw; margin:40px 0 10px; color:#fff3cf; text-shadow:0 0 20px #fb3, 0 0 60px #f70; }
-  h2 { color:#ffe3a1; font-size:30px; }
-  .cards { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; }
-  .card { width:250px; padding:14px; border-radius:20px; background:#ffffff14; border:1px solid #ffffff30; backdrop-filter:blur(8px); transition:.3s; }
-  .card:hover { transform:translateY(-8px); box-shadow:0 0 30px #fb36; }
-  .icon { font-size:48px; }
-  button { font-size:17px; margin:6px; padding:13px 26px; border:0; border-radius:30px; background:linear-gradient(#ffe08a,#f5a623); cursor:pointer; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body { background:#070a18; color:#e8eaf2; font-family:-apple-system,"Segoe UI",Arial,sans-serif; line-height:1.6; }
+  nav { position:fixed; top:0; width:100%; z-index:10; display:flex; flex-wrap:wrap; justify-content:space-between; padding:16px 6%; background:#070a18cc; backdrop-filter:blur(12px); }
+  nav b { color:#ffd36b; font-size:20px; }
+  nav a { color:#e8eaf2; text-decoration:none; margin-left:20px; }
+  nav a:hover { color:#ffd36b; }
+  header { position:relative; min-height:100vh; display:flex; align-items:center; justify-content:center; text-align:center; overflow:hidden; background:linear-gradient(#02030a, #101a44 70%, #3a2350); }
+  canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .hero { position:relative; padding:90px 20px; text-shadow:0 2px 12px #000; }
+  h1 { font-size:clamp(42px,8vw,90px); line-height:1.1; }
+  .clock { display:flex; justify-content:center; gap:12px; margin:24px 0; }
+  .clock div { min-width:74px; padding:12px; border-radius:14px; background:#ffffff18; border:1px solid #ffffff30; }
+  .clock strong { display:block; font-size:30px; color:#ffd36b; }
+  button, .btn { display:inline-block; margin:6px; padding:13px 28px; border:0; border-radius:30px; background:#ffd36b; color:#17120a; font-size:16px; font-weight:600; cursor:pointer; text-decoration:none; }
+  section { max-width:1100px; margin:auto; padding:90px 20px; text-align:center; }
+  h2 { font-size:36px; margin-bottom:30px; color:#ffd36b; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:22px; }
+  .card { padding:28px 20px; border-radius:18px; background:#121830; border:1px solid #262e52; transition:.3s; }
+  .card:hover { transform:translateY(-6px); border-color:#ffd36b; }
+  .icon { font-size:46px; }
+  footer { padding:30px; text-align:center; background:#04060f; color:#8b91ab; }
 </style>
 </head>
 <body>
-<canvas id="fx"></canvas>
-<canvas id="city"></canvas>
-<nav><a href="#home">Home</a><a href="#holidays">Holidays</a><a href="#wishes">Wishes</a></nav>
+<nav>
+  <b>✨ Holiday Hub</b>
+  <div><a href="#home">Home</a><a href="#holidays">Holidays</a><a href="#about">About</a><a href="#wishes">Wishes</a></div>
+</nav>
 
-<section id="home">
-  <h1>Holiday Hub</h1>
-  <h2 id="next"></h2>
-  <button onclick="finale()">🎆 Grand Finale</button>
-  <button id="sound">🔇 Sound Off</button>
-</section>
+<header id="home">
+  <canvas id="sky"></canvas>
+  <div class="hero">
+    <h1>Every Holiday.<br>One Place.</h1>
+    <p id="next"></p>
+    <div class="clock" id="clock"></div>
+    <a class="btn" href="#holidays">Explore Holidays</a>
+    <button id="finale">🎆 Fireworks Finale</button>
+    <button id="sound">🔇 Sound Off</button>
+  </div>
+</header>
 
 <section id="holidays">
-  <h2>Holidays</h2>
+  <h2>Upcoming Holidays</h2>
   <div class="cards" id="cards"></div>
   <p><small>Islamic holiday dates are estimates and depend on the moon sighting.</small></p>
 </section>
 
-<section id="wishes" style="min-height:60vh">
-  <h2>Get a Holiday Wish</h2>
-  <p id="text">Press the button ✨</p>
-  <button onclick="wish()">Give me a wish</button>
+<section id="about">
+  <h2>About Us</h2>
+  <p>Holiday Hub brings together celebrations from different cultures and faiths, so you never miss a special day.</p>
 </section>
+
+<section id="wishes">
+  <h2>Send Some Joy</h2>
+  <p id="text">Press the button for a holiday wish.</p>
+  <button id="wish">Give me a wish</button>
+</section>
+
+<footer>© <span id="year"></span> Holiday Hub. Made with ❤️</footer>
 
 <script>
 const $ = id => document.getElementById(id);
-const fx = $('fx'), x = fx.getContext('2d');
-const city = $('city'), g = city.getContext('2d');
+const canvas = $('sky'), c = canvas.getContext('2d');
 const rand = (a, b) => a + Math.random() * (b - a);
-let rockets = [], sparks = [], flashes = [], audio, soundOn = false, W, H;
+let W, H, rockets = [], sparks = [], audio, soundOn = false, last = 0;
 
 function resize() {
-  W = fx.width = city.width = innerWidth;
-  H = fx.height = city.height = innerHeight;
-  // moon
-  g.shadowColor = '#cde'; g.shadowBlur = 50; g.fillStyle = '#eef2ff';
-  g.beginPath(); g.arc(W * 0.85, 130, 32, 0, 7); g.fill();
-  g.shadowBlur = 0;
-  // stars
-  for (let i = 0; i < 220; i++) {
-    g.fillStyle = `rgba(255,255,255,${rand(0.1, 0.8)})`;
-    g.fillRect(rand(0, W), rand(0, H * 0.7), 1.3, 1.3);
-  }
-  // city
-  for (let bx = 0; bx < W;) {
-    const bw = rand(40, 90), bh = rand(50, H * 0.22);
-    g.fillStyle = '#03040b'; g.fillRect(bx, H - bh, bw, bh);
-    g.fillStyle = '#ffd47a99';
-    for (let wy = H - bh + 10; wy < H - 8; wy += 14)
-      for (let wx = bx + 7; wx < bx + bw - 7; wx += 12)
-        if (Math.random() < 0.22) g.fillRect(wx, wy, 4, 6);
-    bx += bw + 2;
-  }
+  W = canvas.width = canvas.clientWidth;
+  H = canvas.height = canvas.clientHeight;
 }
-onresize = resize;
+addEventListener('resize', resize);
 resize();
 
-function boomSound() {
-  if (!soundOn) return;
-  const len = audio.sampleRate * 1.2;
-  const buf = audio.createBuffer(1, len, audio.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
-  const src = audio.createBufferSource(), low = audio.createBiquadFilter();
-  src.buffer = buf;
-  low.type = 'lowpass'; low.frequency.value = rand(300, 900);
-  src.connect(low); low.connect(audio.destination);
-  src.start();
+function launch() {
+  const top = rand(H * 0.12, H * 0.45);
+  rockets.push({ x: rand(W * 0.1, W * 0.9), y: H, vx: rand(-1, 1), vy: -Math.sqrt(0.18 * (H - top)) });
 }
 
-function launch() {
-  rockets.push({ x: rand(W * 0.1, W * 0.9), y: H, ty: rand(H * 0.1, H * 0.45), vx: rand(-0.7, 0.7) });
+function boom() {
+  if (!soundOn) return;
+  const len = audio.sampleRate * 1.5;
+  const buffer = audio.createBuffer(1, len, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = rand(-1, 1) * Math.pow(1 - i / len, 5);
+  const source = audio.createBufferSource(), filter = audio.createBiquadFilter();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = rand(300, 900);
+  source.connect(filter);
+  filter.connect(audio.destination);
+  source.start(audio.currentTime + 0.3);
 }
 
 function explode(r) {
-  const hue = rand(0, 360), hue2 = rand(0, 360);
   const willow = Math.random() < 0.25;
-  const power = rand(4, 7);
-  for (let i = 0; i < 220; i++) {
-    // points on a sphere give a 3D look
+  const hue = willow ? 40 : rand(0, 360);
+  const size = Math.max(0.6, Math.min(W, H) / 800);
+  for (let i = 0; i < 240; i++) {
     const z = rand(-1, 1), a = rand(0, 6.283), flat = Math.sqrt(1 - z * z);
-    const s = power * (i < 160 ? rand(0.9, 1) : rand(0.3, 0.55));
-    sparks.push({
-      x: r.x, y: r.y, vx: Math.cos(a) * flat * s, vy: Math.sin(a) * flat * s,
-      hue: willow ? 40 : (i < 160 ? hue : hue2),
-      life: 1, fade: willow ? rand(0.005, 0.008) : rand(0.01, 0.018)
-    });
+    const speed = rand(6, 7.5) * size;
+    sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * flat * speed, vy: Math.sin(a) * flat * speed,
+      hue, life: 1, tail: [], long: willow ? 18 : 8, fade: willow ? 0.006 : 0.013 });
   }
-  flashes.push({ x: r.x, y: r.y, hue: willow ? 40 : hue, life: 1 });
-  boomSound();
+  boom();
 }
 
-function streak(x1, y1, x2, y2, color, width) {
-  x.strokeStyle = color; x.lineWidth = width; x.lineCap = 'round';
-  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+function line(points, color, width) {
+  c.strokeStyle = color;
+  c.lineWidth = width;
+  c.beginPath();
+  for (const p of points) c.lineTo(p[0], p[1]);
+  c.stroke();
 }
 
-function draw() {
-  x.globalCompositeOperation = 'destination-out';
-  x.fillStyle = 'rgba(0,0,0,0.22)';
-  x.fillRect(0, 0, W, H);
-  x.globalCompositeOperation = 'lighter';
+function update() {
   if (Math.random() < 0.025) launch();
-
-  for (const f of flashes) {
-    const glow = x.createRadialGradient(f.x, f.y, 0, f.x, f.y, 260);
-    glow.addColorStop(0, `hsla(${f.hue},100%,70%,${f.life * 0.25})`);
-    glow.addColorStop(1, 'transparent');
-    x.fillStyle = glow;
-    x.fillRect(f.x - 260, f.y - 260, 520, 520);
-    f.life -= 0.08;
-  }
   for (const r of rockets) {
-    const ox = r.x, oy = r.y;
-    r.x += r.vx;
-    r.y -= Math.max((r.y - r.ty) * 0.03, 3);
-    streak(ox, oy + 10, r.x, r.y, '#ffd9a0', 2);
-    if (r.y <= r.ty) { r.done = true; explode(r); }
+    r.x += r.vx; r.y += r.vy; r.vy += 0.09;
+    if (r.vy >= 0) { r.done = true; explode(r); }
   }
   for (const s of sparks) {
-    const ox = s.x, oy = s.y;
-    s.vx *= 0.965;
-    s.vy = s.vy * 0.965 + 0.045;
+    s.tail.push([s.x, s.y]);
+    if (s.tail.length > s.long) s.tail.shift();
+    s.vx *= 0.96;
+    s.vy = s.vy * 0.96 + 0.045;
     s.x += s.vx; s.y += s.vy;
     s.life -= s.fade;
-    if (s.life < 0.4 && Math.random() < 0.3) continue; // twinkle
-    const light = s.life > 0.85 ? 92 : 62;
-    streak(ox, oy, s.x, s.y, `hsla(${s.hue},100%,${light}%,${Math.max(s.life, 0)})`, 1.8);
   }
   rockets = rockets.filter(r => !r.done);
   sparks = sparks.filter(s => s.life > 0);
-  flashes = flashes.filter(f => f.life > 0);
+}
+
+function draw(time) {
+  // same speed on every screen
+  const steps = Math.min(Math.floor((time - last) / 16), 4);
+  if (steps > 0) {
+    for (let i = 0; i < steps; i++) update();
+    last = time;
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    for (const r of rockets) line([[r.x - r.vx * 2, r.y - r.vy * 2], [r.x, r.y]], '#ffe2b0', 3);
+    for (const s of sparks)
+      line([...s.tail, [s.x, s.y]], `hsla(${s.hue},100%,${s.life > 0.85 ? 92 : 62}%,${Math.max(s.life, 0)})`, 1.6);
+  }
   requestAnimationFrame(draw);
 }
 
-const yearly = (m, d) => [0, 1, 2].map(i => new Date(new Date().getFullYear() + i, m - 1, d));
-const list = (...days) => days.map(d => new Date(d + 'T00:00'));
+const yearly = (m, d) => [0, 1].map(i => new Date(new Date().getFullYear() + i, m - 1, d));
+const dates = (...days) => days.map(d => new Date(d + 'T00:00'));
 const holidays = [
-  ['🎆', "New Year's Day", yearly(1, 1)],
-  ['🇺🇸', 'Fourth of July', yearly(7, 4)],
-  ['🌙', 'Ramadan', list('2026-02-18', '2027-02-08', '2028-01-28')],
-  ['✨', 'Eid al-Fitr', list('2026-03-20', '2027-03-10', '2028-02-27')],
-  ['🐑', 'Eid al-Adha', list('2026-05-27', '2027-05-17', '2028-05-05')],
-  ['🐣', 'Easter', list('2026-04-05', '2027-03-28', '2028-04-16')],
-  ['🎄', 'Christmas', yearly(12, 25)]
+  ['🎆', "New Year's Day", 'A fresh start and new goals.', yearly(1, 1)],
+  ['🇺🇸', 'Fourth of July', 'American Independence Day.', yearly(7, 4)],
+  ['🌙', 'Ramadan', 'A month of fasting, prayer and giving.', dates('2026-02-18', '2027-02-08', '2028-01-28')],
+  ['✨', 'Eid al-Fitr', 'Celebrating the end of Ramadan.', dates('2026-03-20', '2027-03-10', '2028-02-27')],
+  ['🐑', 'Eid al-Adha', 'The Festival of Sacrifice.', dates('2026-05-27', '2027-05-17', '2028-05-05')],
+  ['🐣', 'Easter', 'Celebrating the resurrection of Jesus.', dates('2026-04-05', '2027-03-28', '2028-04-16')],
+  ['🎄', 'Christmas', 'Celebrating the birth of Jesus.', yearly(12, 25)]
 ];
 
+function upcoming() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return holidays
+    .map(([icon, name, about, list]) => ({ icon, name, about, date: list.find(d => d >= today) }))
+    .filter(h => h.date)
+    .sort((a, b) => a.date - b.date);
+}
+
+function showCards() {
+  $('cards').innerHTML = upcoming().map(h =>
+    `<div class="card"><div class="icon">${h.icon}</div><h3>${h.name}</h3><p>${h.about}</p><p><b>${h.date.toDateString()}</b></p></div>`
+  ).join('');
+}
+
 function tick() {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const upcoming = holidays.map(([icon, name, dates]) => ({ icon, name, date: dates.find(d => d >= today) }))
-    .filter(h => h.date).sort((a, b) => a.date - b.date);
-  $('cards').innerHTML = upcoming.map(h => {
-    const days = Math.round((h.date - today) / 86400000);
-    return `<div class="card"><div class="icon">${h.icon}</div><h3>${h.name}</h3>
-      <p>${h.date.toDateString()}</p><p><b>${days ? days + ' days to go' : 'Today! 🎉'}</b></p></div>`;
-  }).join('');
-  const n = upcoming[0];
-  $('next').textContent = n.date > today ? `Next up: ${n.icon} ${n.name}` : `Happy ${n.name}! ${n.icon}`;
+  const h = upcoming()[0];
+  const s = Math.max(0, Math.floor((h.date - new Date()) / 1000));
+  $('next').textContent = s ? `Next up: ${h.icon} ${h.name}` : `Happy ${h.name}! ${h.icon}`;
+  const parts = [[Math.floor(s / 86400), 'Days'], [Math.floor(s / 3600) % 24, 'Hours'],
+                 [Math.floor(s / 60) % 60, 'Mins'], [s % 60, 'Secs']];
+  $('clock').innerHTML = parts.map(([n, label]) => `<div><strong>${n}</strong>${label}</div>`).join('');
 }
 
-function finale() { for (let i = 0; i < 30; i++) setTimeout(launch, i * 130); }
-
-function wish() {
-  const w = ['Happy holidays to you and your family!', 'May your days be full of joy.', 'Wishing you peace and good food.', 'May this season bring you luck.'];
-  $('text').textContent = w[Math.floor(Math.random() * w.length)];
-  launch();
-}
+const finale = () => { for (let i = 0; i < 25; i++) setTimeout(launch, i * 140); };
+$('finale').onclick = finale;
 
 $('sound').onclick = () => {
   audio = audio || new AudioContext();
@@ -196,10 +199,17 @@ $('sound').onclick = () => {
   $('sound').textContent = soundOn ? '🔊 Sound On' : '🔇 Sound Off';
 };
 
+$('wish').onclick = () => {
+  const wishes = ['Happy holidays to you and your family!', 'May your days be full of joy.', 'Wishing you peace and good food.', 'May this season bring you luck.'];
+  $('text').textContent = wishes[Math.floor(Math.random() * wishes.length)];
+};
+
+$('year').textContent = new Date().getFullYear();
+showCards();
 tick();
-setInterval(tick, 60000);
-draw();
+setInterval(tick, 1000);
 finale();
+requestAnimationFrame(draw);
 </script>
 </body>
 </html>
