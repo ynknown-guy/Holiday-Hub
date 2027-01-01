@@ -1,239 +1,361 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holiday Hub</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Inter:wght@300;500&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#03040a">
+<title>Fireworks</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  html { scroll-behavior:smooth; }
-  body { background:#05070d; color:#ece8df; font:300 16px/1.6 Inter,sans-serif; }
-  nav { position:absolute; z-index:2; width:100%; display:flex; justify-content:space-between; padding:28px 6%; letter-spacing:3px; font-size:12px; text-transform:uppercase; }
-  a { color:inherit; text-decoration:none; }
-  header { position:relative; height:100vh; min-height:600px; }
-  canvas { display:block; width:100%; height:100%; }
-  .hero { position:absolute; left:6%; top:18%; text-shadow:0 2px 20px #000; }
-  h1, h2, h3 { font-family:'Cormorant Garamond',serif; font-weight:400; }
-  h1 { font-size:clamp(48px,7vw,104px); line-height:1; margin-bottom:22px; }
-  button { margin:20px 10px 0 0; padding:12px 24px; background:#0006; color:#ece8df; border:1px solid #ece8df66; font:500 12px Inter,sans-serif; letter-spacing:2px; text-transform:uppercase; cursor:pointer; }
-  button:hover { background:#ece8df; color:#05070d; }
-  main { max-width:960px; margin:auto; padding:110px 24px; }
-  h2 { font-size:48px; margin-bottom:40px; }
-  .row { display:grid; grid-template-columns:130px 1fr auto; gap:24px; align-items:center; padding:30px 0; border-top:1px solid #ffffff1c; }
-  .date { color:#d8b878; font-size:13px; letter-spacing:2px; text-transform:uppercase; }
-  h3 { font-size:34px; line-height:1.2; }
-  .row p { color:#9b9fad; }
-  .days { text-align:right; font:400 40px 'Cormorant Garamond',serif; }
-  .days small { display:block; font:300 11px Inter,sans-serif; letter-spacing:2px; }
-  footer { text-align:center; padding:40px; color:#6f7484; font-size:13px; }
-  @media (max-width:600px) { .row { grid-template-columns:1fr auto; } .date { grid-column:1/-1; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #03040a; }
+  body { color: #f5f5f7; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #fx { mix-blend-mode: screen; cursor: crosshair; }
+  header { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 28px); text-align: center; pointer-events: none; transition: opacity 1s; }
+  h1 { font-size: 34px; letter-spacing: -.02em; }
+  p { margin-top: 4px; font-size: 15px; color: #8e8e93; }
+  nav {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom) + 16px);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px;
+    width: max-content; max-width: 94vw; border-radius: 26px;
+    background: rgba(44,44,46,.55); border: 1px solid rgba(255,255,255,.1);
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+  }
+  button { font-family: inherit; font-size: 14px; font-weight: 600; color: inherit; background: none; border: 0; height: 40px; padding: 0 14px; border-radius: 99px; cursor: pointer; transition: background .2s, transform .15s; }
+  button:active { transform: scale(.95); }
+  button[aria-pressed="true"] { background: rgba(255,255,255,.18); }
+  .toggle[aria-pressed="true"] { background: #0a84ff; }
 </style>
 </head>
 <body>
-<nav><span>Holiday Hub</span><a href="#calendar">Calendar</a></nav>
-<header>
-  <canvas id="scene"></canvas>
-  <div class="hero">
-    <h1>Moments worth<br>celebrating.</h1>
-    <p id="next"></p>
-    <button id="show">Start the finale</button><button id="sound">Sound off</button>
-  </div>
-</header>
-<main id="calendar">
-  <h2>The Calendar</h2>
-  <div id="list"></div>
-  <p style="color:#6f7484;font-size:13px">Islamic holiday dates are estimates and depend on the moon sighting.</p>
-</main>
-<footer>Holiday Hub</footer>
+<canvas id="bg"></canvas>
+<canvas id="fx" aria-label="Fireworks display. Tap to launch."></canvas>
+<header><h1>Fireworks</h1><p>Tap the sky. Turn your sound up.</p></header>
+<nav>
+  <button data-style="mixed" aria-pressed="true">Mixed</button>
+  <button data-style="peony" aria-pressed="false">Peony</button>
+  <button data-style="willow" aria-pressed="false">Willow</button>
+  <button data-style="crackle" aria-pressed="false">Crackle</button>
+  <button data-style="ring" aria-pressed="false">Ring</button>
+  <button id="finale">Finale</button>
+  <button id="auto" class="toggle" aria-pressed="true">Auto</button>
+  <button id="sound" class="toggle" aria-pressed="false">Sound</button>
+</nav>
 
 <script>
-const $ = id => document.getElementById(id);
-const make = () => document.createElement('canvas');
-const scene = $('scene'), s = scene.getContext('2d');
-const fw = make(), f = fw.getContext('2d');       // fireworks
-const city = make(), g = city.getContext('2d');   // skyline
-const bloom = make(), b = bloom.getContext('2d'); // glow
+const $ = s => document.querySelector(s);
+const bg = $('#bg'), fx = $('#fx');
+const b = bg.getContext('2d'), c = fx.getContext('2d');
 const rand = (a, z) => a + Math.random() * (z - a);
-const D = Math.min(devicePixelRatio || 1, 2);
-const colors = ['255,190,90', '255,80,70', '110,255,150', '110,170,255', '235,235,255', '220,120,255'];
-let W, H, horizon, stars, rockets = [], sparks = [], flashes = [], audio, sound = false, last = 0;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const COLORS = [[2,100,60],[28,100,58],[45,100,62],[125,90,58],[205,100,62],[275,95,68],[325,100,65],[200,30,88]];
+const rockets = [], sparks = [], smoke = [], flashes = [], sprites = {};
+let w, h, dpr, horizon, stars, city, style = 'mixed';
+let wait = .3, finale = 0, finaleWait = 0, last = performance.now();
+let auto = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function resize() {
-  W = scene.clientWidth; H = scene.clientHeight; horizon = H * 0.78;
-  for (const cv of [scene, fw, city]) {
-    cv.width = W * D; cv.height = H * D;
-    cv.getContext('2d').setTransform(D, 0, 0, D, 0, 0);
+/* ---------- Sound ---------- */
+let ac, out, echo, noise, soundOn = false;
+
+function initAudio() {
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  out = ac.createDynamicsCompressor();
+  out.connect(ac.destination);
+  echo = ac.createDelay(1);
+  echo.delayTime.value = .33;
+  const fb = ac.createGain(), lp = ac.createBiquadFilter();
+  fb.gain.value = .32;
+  lp.frequency.value = 900;
+  echo.connect(lp); lp.connect(fb); fb.connect(echo); lp.connect(out);
+  noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+  const d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+
+function envelope(source, t, vol, attack, dur, x, filter, wet) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  let node = source;
+  if (filter) { node.connect(filter); node = filter; }
+  node.connect(g);
+  let end = g;
+  if (ac.createStereoPanner) {
+    end = ac.createStereoPanner();
+    end.pan.value = (x / w) * 1.4 - .7;
+    g.connect(end);
   }
-  bloom.width = Math.ceil(W / 8); bloom.height = Math.ceil(H / 8);
-  stars = Array.from({ length: 260 }, () => [rand(0, W), rand(0, horizon), rand(0.1, 0.7)]);
-  for (let x = 0; x < W;) {
-    const w = rand(18, 55), middle = 1 - Math.abs(x / W - 0.65);
-    const h = rand(15, 50) + Math.max(middle, 0) ** 3 * rand(20, H * 0.14);
-    g.fillStyle = '#030408';
-    g.fillRect(x, horizon - h, w, h);
-    for (let y = horizon - h + 6; y < horizon - 5; y += 7)
-      for (let i = x + 4; i < x + w - 4; i += 6)
-        if (Math.random() < 0.18) {
-          g.fillStyle = `rgba(255,${rand(180, 235)},140,${rand(0.3, 0.9)})`;
-          g.fillRect(i, y, 2, 3);
-        }
-    x += w + rand(0, 3);
+  end.connect(out);
+  if (wet) end.connect(echo);
+}
+
+function burstNoise(t, vol, attack, dur, x, type, from, to, wet) {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter();
+  s.buffer = noise;
+  f.type = type;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  envelope(s, t, vol, attack, dur, x, f, wet);
+  s.start(t, rand(0, 1)); s.stop(t + dur);
+}
+
+function thud(t, vol, dur, x, from, to) {
+  const o = ac.createOscillator();
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  envelope(o, t, vol, .008, dur, x, null, true);
+  o.start(t); o.stop(t + dur);
+}
+
+function launchSound(x, dur, z) {
+  if (!soundOn) return;
+  const t = ac.currentTime;
+  thud(t, .25 * z, .2, x, 140, 50);
+  burstNoise(t, .06 * z, dur * .4, dur, x, 'bandpass', 600, 2600, false);
+}
+
+function boomSound(x, z, type) {
+  if (!soundOn) return;
+  const t = ac.currentTime + (1.2 - z) * .5; // distant bursts arrive later
+  burstNoise(t, .9 * z, .005, 1.6, x, 'lowpass', 2200 * z, 70, true);
+  burstNoise(t, .35 * z, .002, .12, x, 'highpass', 1200, 900, true);
+  thud(t, .8 * z, .8, x, 95, 32);
+  if (type === 'crackle' || type === 'willow') {
+    const n = type === 'crackle' ? 90 : 30;
+    for (let i = 0; i < n; i++)
+      burstNoise(t + rand(.6, 1.9), rand(.03, .18) * z, .001, .03, x + rand(-80, 80), 'highpass', 2500, 2500, false);
   }
 }
-addEventListener('resize', resize);
-resize();
 
-function launch() {
-  const top = rand(H * 0.1, H * 0.42);
-  rockets.push({ x: rand(W * 0.15, W * 0.95), y: horizon, vx: rand(-0.6, 0.6), vy: -Math.sqrt(0.14 * (horizon - top)) });
+/* ---------- Scene ---------- */
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  w = innerWidth; h = innerHeight; horizon = h * .82;
+  for (const cv of [bg, fx]) {
+    cv.width = w * dpr; cv.height = h * dpr;
+    cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  stars = Array.from({ length: 180 }, () => [rand(0, w), rand(0, horizon * .85), rand(.3, 1.3), rand(.15, .7)]);
+  city = [];
+  for (let x = 0; x < w;) {
+    const bw = rand(18, 55), bh = rand(10, h * .09);
+    const lights = [];
+    for (let i = 0; i < bw * bh / 180; i++) lights.push([rand(3, bw - 4), rand(4, bh - 3)]);
+    city.push({ x, bw, bh, lights });
+    x += bw + 1;
+  }
+}
+
+function sprite([hu, s, l]) {
+  const key = hu + '-' + l;
+  if (sprites[key]) return sprites[key];
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d'), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, '#fff');
+  grad.addColorStop(.1, `hsla(${hu},${s}%,80%,.9)`);
+  grad.addColorStop(.3, `hsla(${hu},${s}%,${l}%,.25)`);
+  grad.addColorStop(1, `hsla(${hu},${s}%,${l}%,0)`);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return sprites[key] = cv;
+}
+
+function launch(x, y) {
+  const type = style === 'mixed' ? pick(['peony','peony','willow','crackle','ring']) : style;
+  const z = rand(.65, 1.15), dur = rand(1, 1.4);
+  rockets.push({ x, sx: x, y: horizon, ty: Math.min(y, horizon - 80), t: 0, dur, z, type });
+  launchSound(x, dur, z);
+}
+
+function addSpark(o) {
+  if (sparks.length < 5000) sparks.push({ vx: 0, vy: 0, age: 0, drag: 1.5, g: 70, size: 1, ...o });
 }
 
 function explode(r) {
-  const gold = Math.random() < 0.3;
-  const color = gold ? '255,180,80' : colors[Math.floor(rand(0, colors.length))];
-  const size = Math.max(0.55, Math.min(W, H) / 850);
-  for (let i = 0; i < 380; i++) {
-    const z = rand(-1, 1), a = rand(0, 6.283), flat = Math.sqrt(1 - z * z);
-    const v = (i < 320 ? rand(6.2, 7) : rand(1, 4)) * size * (gold ? 0.75 : 1);
-    sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * flat * v, vy: Math.sin(a) * flat * v,
-      color, gold, life: 1, fade: gold ? rand(0.004, 0.008) : rand(0.009, 0.017) });
-  }
-  flashes.push({ x: r.x, y: r.y, color, life: 1 });
-  if (sound) thud();
-}
+  const { x, ty: y, z, type } = r;
+  const color = type === 'willow' ? [38,100,60] : pick(COLORS);
+  const next = type === 'peony' && Math.random() < .6 ? pick(COLORS) : null;
+  const power = Math.min(w, h) * z * (type === 'willow' ? .5 : .68);
+  const count = type === 'ring' ? 100 : 240;
+  const tilt = rand(-1, 1), squash = rand(.35, .8);
 
-function thud() {
-  const len = audio.sampleRate * 2, buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = rand(-1, 1) * Math.exp(-i / audio.sampleRate * 3.5);
-  const src = audio.createBufferSource(), low = audio.createBiquadFilter();
-  src.buffer = buf; low.type = 'lowpass'; low.frequency.value = rand(180, 500);
-  src.connect(low); low.connect(audio.destination);
-  src.start(audio.currentTime + 0.4);
-}
-
-function segment(x1, y1, x2, y2, color, width) {
-  f.strokeStyle = color; f.lineWidth = width;
-  f.beginPath(); f.moveTo(x1, y1); f.lineTo(x2, y2); f.stroke();
-}
-
-function step() {
-  f.globalCompositeOperation = 'destination-out';
-  f.fillStyle = 'rgba(0,0,0,0.16)';
-  f.fillRect(0, 0, W, H);
-  f.globalCompositeOperation = 'lighter';
-  f.lineCap = 'round';
-  if (Math.random() < 0.022) launch();
-
-  for (const r of rockets) {
-    const x = r.x, y = r.y;
-    r.x += r.vx; r.y += r.vy; r.vy += 0.07;
-    segment(x, y, r.x, r.y, 'rgba(255,210,150,0.8)', 1.8);
-    if (r.vy >= -0.3) { r.done = true; explode(r); }
-  }
-  for (const p of sparks) {
-    const x = p.x, y = p.y;
-    p.vx *= 0.955; p.vy = p.vy * 0.955 + 0.04;
-    p.x += p.vx; p.y += p.vy; p.life -= p.fade;
-    if (p.life < 0.35 && Math.random() < 0.4) continue;
-    const color = p.life > 0.85 ? '255,250,235' : p.color;
-    segment(x, y, p.x, p.y, `rgba(${color},${Math.max(p.life, 0)})`, 1.5);
-    if (p.gold && Math.random() < 0.02) {
-      f.fillStyle = '#fff';
-      f.fillRect(p.x + rand(-4, 4), p.y + rand(-4, 4), 1.5, 1.5);
+  for (let i = 0; i < count; i++) {
+    let vx, vy;
+    if (type === 'ring') {
+      const a = i / count * Math.PI * 2, px = Math.cos(a) * power, py = Math.sin(a) * power * squash;
+      vx = px * Math.cos(tilt) - py * Math.sin(tilt);
+      vy = px * Math.sin(tilt) + py * Math.cos(tilt);
+    } else {
+      // Random point on a sphere shell, projected to 2D
+      const a = rand(0, Math.PI * 2), k = rand(-1, 1), v = power * rand(.85, 1.05);
+      vx = Math.cos(a) * Math.sqrt(1 - k * k) * v;
+      vy = Math.sin(a) * Math.sqrt(1 - k * k) * v;
     }
+    addSpark({
+      x, y, vx, vy, color, next,
+      life: type === 'willow' ? rand(2.8, 4) : rand(1.4, 2.2),
+      drag: type === 'willow' ? 1.9 : 1.6,
+      g: type === 'willow' ? 95 : 65,
+      size: z,
+      trail: type === 'willow',
+      crackle: type === 'crackle'
+    });
   }
-  for (const l of flashes) l.life -= 0.035;
-  rockets = rockets.filter(r => !r.done);
-  sparks = sparks.filter(p => p.life > 0);
-  flashes = flashes.filter(l => l.life > 0);
+  flashes.push({ x, y, color, a: z });
+  for (let i = 0; i < 7; i++)
+    smoke.push({ x: x + rand(-50, 50) * z, y: y + rand(-50, 50) * z, r: rand(25, 55) * z, age: 0, color });
+  boomSound(x, z, type);
 }
 
-function render(time) {
-  const sky = s.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, '#02030a'); sky.addColorStop(1, '#131b33');
-  s.fillStyle = sky; s.fillRect(0, 0, W, horizon);
-  s.fillStyle = '#02040a'; s.fillRect(0, horizon, W, H - horizon);
-  for (const [x, y, a] of stars) {
-    s.fillStyle = `rgba(255,255,255,${a})`;
-    s.fillRect(x, y, 1, 1);
-  }
-  s.globalCompositeOperation = 'lighter';
-  for (const l of flashes) { // bursts light up the sky
-    const glow = s.createRadialGradient(l.x, l.y, 0, l.x, l.y, 420);
-    glow.addColorStop(0, `rgba(${l.color},${l.life * 0.22})`);
-    glow.addColorStop(1, `rgba(${l.color},0)`);
-    s.fillStyle = glow; s.fillRect(0, 0, W, H);
-  }
-  b.clearRect(0, 0, bloom.width, bloom.height);
-  b.drawImage(fw, 0, 0, bloom.width, bloom.height);
-  s.drawImage(bloom, 0, 0, W, H);
-  s.drawImage(fw, 0, 0, W, H);
-  s.globalCompositeOperation = 'source-over';
-  s.drawImage(city, 0, 0, W, H);
+function glow(x, y, r, [hu, s, l], alpha, ctx) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `hsla(${hu},${s}%,${l}%,${alpha})`);
+  g.addColorStop(1, `hsla(${hu},${s}%,${l}%,0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
 
-  // rippling water reflection
-  for (let y = horizon; y < H; y += 3) {
-    const depth = y - horizon, from = horizon - depth * 2 - 3;
-    if (from < 0) break;
-    const wave = Math.sin(depth * 0.35 + time / 450) * (1 + depth * 0.05);
-    for (const layer of [fw, city]) {
-      s.globalAlpha = layer === fw ? 0.5 : 0.35;
-      s.drawImage(layer, 0, from * D, W * D, 3 * D, wave, y, W, 3);
+function drawBackground(dt) {
+  const sky = b.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#02030a');
+  sky.addColorStop(1, '#141a30');
+  b.fillStyle = sky;
+  b.fillRect(0, 0, w, h);
+  b.fillStyle = '#fff';
+  for (const [x, y, r, a] of stars) { b.globalAlpha = a; b.fillRect(x, y, r, r); }
+  b.globalAlpha = 1;
+
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const f = flashes[i];
+    glow(f.x, f.y, Math.max(w, h) * .7, f.color, f.a * .22, b);
+    if ((f.a -= dt * 1.6) <= 0) flashes.splice(i, 1);
+  }
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const s = smoke[i];
+    s.age += dt; s.x += 9 * dt; s.y -= 3 * dt; s.r += 11 * dt;
+    if (s.age > 6) { smoke.splice(i, 1); continue; }
+    const lit = Math.max(0, 1 - s.age / 1.5);
+    glow(s.x, s.y, s.r, [s.color[0], lit * 60, 45 + lit * 10], .09 * (1 - s.age / 6), b);
+  }
+
+  for (const t of city) {
+    b.fillStyle = '#05070d';
+    b.fillRect(t.x, horizon - t.bh, t.bw, t.bh);
+    b.fillStyle = 'rgba(255,200,120,.35)';
+    for (const [lx, ly] of t.lights) b.fillRect(t.x + lx, horizon - t.bh + ly, 1.5, 2);
+  }
+  b.fillStyle = '#04060c';
+  b.fillRect(0, horizon, w, h - horizon);
+
+  // Rippling water reflection
+  b.globalCompositeOperation = 'lighter';
+  b.globalAlpha = .28;
+  for (let y = 0; y < h - horizon; y += 3) {
+    const sy = horizon - y * 2.6;
+    if (sy < 0) break;
+    const wave = Math.sin(y * .35 + last / 350) * (1 + y * .07);
+    b.drawImage(fx, 0, sy * dpr, fx.width, 3 * dpr, wave, horizon + y, w, 2);
+  }
+  b.globalAlpha = 1;
+  b.globalCompositeOperation = 'source-over';
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .033);
+  last = now;
+
+  if (auto && !finale && (wait -= dt) <= 0) {
+    launch(rand(w * .12, w * .88), rand(h * .15, h * .45));
+    wait = rand(.8, 2);
+  }
+  if (finale && (finaleWait -= dt) <= 0) {
+    launch(rand(w * .08, w * .92), rand(h * .1, h * .5));
+    finale--; finaleWait = rand(.08, .3);
+  }
+
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = `rgba(0,0,0,${1 - Math.pow(.76, dt * 60)})`;
+  c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = 'lighter';
+
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+    r.t = Math.min(r.t + dt / r.dur, 1);
+    r.y = horizon + (r.ty - horizon) * (1 - (1 - r.t) ** 2);
+    r.x = r.sx + Math.sin(r.t * 22) * 2;
+    c.drawImage(sprite([38,100,60]), r.x - 7, r.y - 7, 14, 14);
+    addSpark({ x: r.x, y: r.y, vx: rand(-18, 18), vy: rand(10, 70), color: [35,100,55], life: rand(.25, .6), size: .5 });
+    if (r.t === 1) { explode(r); rockets.splice(i, 1); }
+  }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i], px = s.x, py = s.y;
+    s.age += dt;
+    const k = s.age / s.life;
+    if (k >= 1) {
+      if (s.crackle && Math.random() < .5)
+        for (let j = 0; j < 3; j++)
+          addSpark({ x: s.x, y: s.y, vx: rand(-60, 60), vy: rand(-60, 60), color: [45,100,80], life: rand(.1, .45), size: .8 });
+      sparks.splice(i, 1);
+      continue;
     }
+    const drag = Math.exp(-s.drag * dt);
+    s.vx *= drag;
+    s.vy = s.vy * drag + s.g * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    const col = s.next && k > .5 ? s.next : s.color;
+    const twinkle = k > .65 ? rand(.2, 1) : 1;
+    c.globalAlpha = (1 - k * k) * twinkle;
+    c.strokeStyle = `hsl(${col[0]} ${col[1]}% ${col[2]}%)`;
+    c.lineWidth = 1.4 * s.size;
+    c.beginPath(); c.moveTo(px, py); c.lineTo(s.x, s.y); c.stroke();
+    const d = 10 * s.size;
+    c.drawImage(sprite(col), s.x - d / 2, s.y - d / 2, d, d);
+    c.globalAlpha = 1;
+
+    if (s.trail && Math.random() < dt * 9)
+      addSpark({ x: s.x, y: s.y, color: [40,100,55], life: rand(.4, 1), g: 30, size: .45 });
   }
-  s.globalAlpha = 1;
+
+  drawBackground(dt);
+  requestAnimationFrame(frame);
 }
 
-function loop(time) {
-  const n = Math.min(Math.floor((time - last) / 16), 4);
-  if (n > 0) {
-    for (let i = 0; i < n; i++) step();
-    render(time);
-    last = time;
-  }
-  requestAnimationFrame(loop);
+/* ---------- Controls ---------- */
+function setSound(on) {
+  soundOn = on;
+  if (on) { initAudio(); ac.resume(); }
+  else if (ac) ac.suspend();
+  $('#sound').setAttribute('aria-pressed', on);
+}
+let soundChosen = false;
+function firstSound() {
+  if (!soundChosen) { soundChosen = true; setSound(true); }
 }
 
-const yearly = (m, d) => [0, 1].map(i => new Date(new Date().getFullYear() + i, m - 1, d));
-const on = (...days) => days.map(d => new Date(d + 'T00:00'));
-const holidays = [
-  ["New Year's Day", 'A fresh start and new intentions.', yearly(1, 1)],
-  ['Fourth of July', 'American Independence Day.', yearly(7, 4)],
-  ['Ramadan', 'A month of fasting, prayer and giving.', on('2026-02-18', '2027-02-08', '2028-01-28')],
-  ['Eid al-Fitr', 'Celebrating the end of Ramadan.', on('2026-03-20', '2027-03-10', '2028-02-27')],
-  ['Eid al-Adha', 'The Festival of Sacrifice.', on('2026-05-27', '2027-05-17', '2028-05-05')],
-  ['Easter', 'Celebrating the resurrection of Jesus.', on('2026-04-05', '2027-03-28', '2028-04-16')],
-  ['Christmas', 'Celebrating the birth of Jesus.', yearly(12, 25)]
-];
+fx.addEventListener('click', e => {
+  firstSound();
+  $('header').style.opacity = 0;
+  launch(e.clientX, e.clientY);
+});
+$('#sound').onclick = () => { soundChosen = true; setSound(!soundOn); };
+$('#finale').onclick = () => { firstSound(); finale = 30; };
+$('#auto').onclick = () => $('#auto').setAttribute('aria-pressed', auto = !auto);
+$('#auto').setAttribute('aria-pressed', auto);
+document.querySelectorAll('[data-style]').forEach(btn => btn.onclick = () => {
+  style = btn.dataset.style;
+  document.querySelectorAll('[data-style]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+});
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const upcoming = holidays
-  .map(([name, about, days]) => ({ name, about, date: days.find(d => d >= today) }))
-  .filter(h => h.date)
-  .sort((a, z) => a.date - z.date);
-const until = h => Math.round((h.date - today) / 86400000);
-
-$('list').innerHTML = upcoming.map(h => `
-  <div class="row">
-    <div class="date">${h.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
-    <div><h3>${h.name}</h3><p>${h.about}</p></div>
-    <div class="days">${until(h)}<small>DAYS</small></div>
-  </div>`).join('');
-const first = upcoming[0];
-$('next').textContent = until(first) ? `${first.name} is ${until(first)} days away.` : `Happy ${first.name}!`;
-
-const finale = () => { for (let i = 0; i < 22; i++) setTimeout(launch, i * 170); };
-$('show').onclick = finale;
-$('sound').onclick = () => {
-  audio = audio || new AudioContext();
-  audio.resume();
-  sound = !sound;
-  $('sound').textContent = sound ? 'Sound on' : 'Sound off';
-};
-for (let i = 0; i < 4; i++) setTimeout(launch, i * 400);
-requestAnimationFrame(loop);
+addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
